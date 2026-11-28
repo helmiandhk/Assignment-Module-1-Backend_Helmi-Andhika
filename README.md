@@ -68,7 +68,7 @@ erDiagram
 
 ## Prerequisites
 
-- PostgreSQL 13 or newer (includes `psql`; `gen_random_uuid()` is built in from v13)
+- PostgreSQL 13 or newer (includes `psql`; `gen_random_uuid()` is built in from v13). Developed and tested on PostgreSQL 19.0
 - pgAdmin 4 (installed together with PostgreSQL on Windows/macOS installers)
 - Git
 
