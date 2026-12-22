@@ -18,7 +18,8 @@ CREATE TABLE categories (
 	category_id UUID DEFAULT gen_random_uuid(),
     name        VARCHAR(100) NOT NULL,
     description TEXT,
-	CONSTRAINT categories_pk PRIMARY KEY (category_id)
+	CONSTRAINT categories_pk PRIMARY KEY (category_id),
+	CONSTRAINT categories_name_unique UNIQUE (name)
 );
 
 CREATE TABLE products (
@@ -53,6 +54,7 @@ CREATE TABLE order_items (
     quantity      INTEGER NOT NULL CHECK (quantity > 0),
     unit_price    NUMERIC(12, 2) NOT NULL CHECK (unit_price >= 0),
 	CONSTRAINT order_items_pk PRIMARY KEY (order_item_id),
+	CONSTRAINT order_items_order_product_unique UNIQUE (order_id, product_id),
 	CONSTRAINT order_items_order_fk FOREIGN KEY (order_id)
 		REFERENCES orders(order_id) ON DELETE CASCADE,
 	CONSTRAINT order_items_product_fk FOREIGN KEY (product_id)
