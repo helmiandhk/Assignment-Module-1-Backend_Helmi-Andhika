@@ -1,13 +1,33 @@
-from flask import Flask
+from flask import Flask, jsonify
+from sqlalchemy import text
 
+from config import Config
 from routes import products_bp
+from utils import db
 
 app = Flask(__name__)
+app.config.from_object(Config)
+
+# Setara dengan db = SQLAlchemy(app)
+db.init_app(app)
+
 app.register_blueprint(products_bp)
+
 
 @app.route("/")
 def home():
     return "RevoShop API is running"
+
+
+@app.route("/health/db")
+def health_db():
+    try:
+        db.session.execute(text("SELECT 1"))
+        return jsonify({"database": "connected"}), 200
+    except Exception:
+        app.logger.exception("Database connection failed")
+        return jsonify({"database": "connection failed"}), 500
+
 
 if __name__ == "__main__":
     app.run(debug=True)
