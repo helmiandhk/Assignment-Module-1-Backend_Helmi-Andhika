@@ -155,3 +155,54 @@ Order totals always equal the sum of their items.
 - `order_items.unit_price` stores the price at purchase time, so later price changes do not alter past orders.
 - `seed.sql` uses fixed UUIDs (e.g. `10000000-...` for users, `30000000-...` for products) so foreign keys stay readable.
 - `users` intentionally has no `role` column yet. It will be added as a schema migration in Checkpoint 2.
+
+
+
+## Checkpoint 2: Flask + SQLAlchemy API
+
+Flask app connected to `revoshop_db` (the same database as Checkpoint 1), with SQLAlchemy models and Flask-Migrate migrations.
+
+### Project structure
+```
+app.py                  # Flask app, db/migrate init, blueprint registration
+config.py               # Config class (reads .env)
+utils.py                # db = SQLAlchemy()
+models.py               # User, Category, Product, Order, order_items
+routes.py               # products_bp, users_bp
+migrations/             # Flask-Migrate history
+sample_order_data.sql   # sample order with two products
+requirements.txt
+.env.example
+```
+
+### Setup
+1. Create and activate a virtual environment, then `pip install -r requirements.txt`.
+2. Copy `.env.example` to `.env` and fill in your PostgreSQL password.
+3. Make sure the `revoshop_db` database exists. Tables are created by migrations, so do not run Checkpoint 1's `schema.sql` on the same database.
+4. `flask db upgrade`
+5. `python app.py`
+
+### Endpoints
+| Method | Path | Description |
+|---|---|---|
+| GET | `/products` | List hardcoded products |
+| GET | `/products/<id>` | One product, 404 if not found |
+| GET | `/health/db` | Runs `SELECT 1` to verify the database connection |
+| POST | `/users/register` | Create a user (password is hashed), 409 on duplicate email |
+| GET | `/users/<user_id>` | Get a user, 404 if not found |
+
+### Models
+`User`, `Category`, `Product`, `Order` and the `order_items` association table (`db.Table()`), which links orders to products and keeps `quantity` and `unit_price`. It has a unique constraint on `(order_id, product_id)`.
+
+### Migration history
+1. Create `users` table
+2. Add `role` column to `users` (`server_default='user'`, existing rows were not affected)
+3. Add `categories`, `products`, `orders` and `order_items`
+
+### Notes
+- `db.init_app(app)` is equivalent to `db = SQLAlchemy(app)`; it is used so `db` can live in `utils.py` without circular imports.
+- The database URI uses `postgresql+psycopg2://` to select the psycopg2 driver explicitly.
+- Primary keys are UUIDs, kept consistent with Checkpoint 1.
+
+### Screenshots
+Postman and pgAdmin evidence is in the `screenshot/` folder.
