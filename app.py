@@ -1,17 +1,20 @@
 from flask import Flask, jsonify
 from sqlalchemy import text
+from flask_migrate import Migrate
 from config import Config
-from routes import products_bp
+from routes import products_bp, users_bp
 from utils import db
 import models
-from flask_migrate import Migrate
+
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
 app.register_blueprint(products_bp)
+app.register_blueprint(users_bp)
 
 
 @app.route("/")
