@@ -22,6 +22,7 @@ class User(db.Model):
         nullable=False,
         server_default=func.now(),
     )
+    role = db.Column(db.String(50), nullable=False, server_default="user")
 
     def set_password(self, raw_password):
         self.password_hash = generate_password_hash(raw_password)
@@ -32,5 +33,6 @@ class User(db.Model):
             "user_id": str(self.user_id),
             "username": self.username,
             "email": self.email,
+            "role": self.role,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
