@@ -5,6 +5,9 @@ from werkzeug.security import generate_password_hash
 
 from utils import db
 
+ORDER_STATUSES = ("pending", "paid", "shipped", "delivered", "cancelled")
+ACTIVE_ORDER_STATUSES = ("pending", "paid", "shipped")
+
 order_items = db.Table(
     "order_items",
     db.Column(
@@ -74,6 +77,23 @@ class Category(db.Model):
 
     products = db.relationship("Product", back_populates="category")
 
+    def to_dict(self, include_products=False):
+        data = {
+            "category_id": str(self.category_id),
+            "name": self.name,
+            "description": self.description,
+        }
+        if include_products:
+            data["products"] = [
+                {
+                    "product_id": str(p.product_id),
+                    "name": p.name,
+                    "price": float(p.price),
+                }
+                for p in self.products
+            ]
+        return data
+
 class Product(db.Model):
     __tablename__ = "products"
 
@@ -96,7 +116,24 @@ class Product(db.Model):
     )
 
     category = db.relationship("Category", back_populates="products")
-    orders = db.relationship("Order", secondary=order_items, back_populates="products")
+    orders = db.relationship(
+        "Order",
+        secondary=order_items,
+        back_populates="products",
+        passive_deletes="all",
+    )
+
+    def to_dict(self):
+        return {
+            "product_id": str(self.product_id),
+            "name": self.name,
+            "description": self.description,
+            "price": float(self.price),
+            "stock": self.stock,
+            "category_id": str(self.category_id),
+            "category": self.category.name if self.category else None,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
 
 class Order(db.Model):
     __tablename__ = "orders"
