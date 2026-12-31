@@ -75,7 +75,9 @@ class Category(db.Model):
     name = db.Column(db.String(100), nullable=False, unique=True)
     description = db.Column(db.Text)
 
-    products = db.relationship("Product", back_populates="category")
+    products = db.relationship(
+        "Product", back_populates="category", passive_deletes="all"
+    )
 
     def to_dict(self, include_products=False):
         data = {

@@ -62,3 +62,28 @@ def validate_product_data(data, require_all=True):
         return "category_id must be a valid UUID", 400
 
     return None, None
+
+
+def validate_category_data(data, require_all=True):
+    """
+    Validasi field kategori dari request body.
+
+    Returns:
+        (pesan_error, status_code) kalau gagal, atau (None, None) kalau lolos.
+    """
+    if require_all and data.get("name") in (None, ""):
+        return "Missing required fields: name", 400
+
+    if "name" in data:
+        name = data["name"]
+        if not isinstance(name, str) or not name.strip():
+            return "name must be a non-empty string", 400
+        if len(name.strip()) > 100:
+            return "name cannot exceed 100 characters", 422
+
+    if "description" in data:
+        description = data["description"]
+        if description is not None and not isinstance(description, str):
+            return "description must be a string", 400
+
+    return None, None

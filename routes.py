@@ -7,7 +7,7 @@ from sqlalchemy.orm import joinedload
 
 from models import ACTIVE_ORDER_STATUSES, Category, Order, Product, User, order_items
 from utils import db
-from validation import validate_product_data
+from validation import validate_category_data, validate_product_data
 
 
 #---Helper---
@@ -148,6 +148,100 @@ def delete_product(product_id):
     if error_response:
         return error_response
     return jsonify({"message": f"Product {product_id} deleted successfully"}), 200
+
+
+#---Categories---
+categories_bp = Blueprint("categories", __name__)
+
+
+@categories_bp.route("/categories", methods=["GET"])
+def get_categories():
+    categories = db.session.scalars(db.select(Category).order_by(Category.name)).all()
+    return jsonify([c.to_dict() for c in categories]), 200
+
+
+@categories_bp.route("/categories/<uuid:category_id>", methods=["GET"])
+def get_category(category_id):
+    category = db.session.get(Category, category_id)
+    if category is None:
+        return jsonify({"error": "Category not found"}), 404
+    return jsonify(category.to_dict(include_products=True)), 200
+
+
+@categories_bp.route("/categories", methods=["POST"])
+def create_category():
+    data = get_json_object()
+    if data is None:
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+
+    error, code = validate_category_data(data, require_all=True)
+    if error:
+        return jsonify({"error": error}), code
+
+    category = Category(
+        name=data["name"].strip(),
+        description=data.get("description"),
+    )
+    db.session.add(category)
+
+    error_response = commit_or_error("Category name already exists")
+    if error_response:
+        return error_response
+    return jsonify(category.to_dict()), 201
+
+
+@categories_bp.route("/categories/<uuid:category_id>", methods=["PUT"])
+def update_category(category_id):
+    category = db.session.get(Category, category_id)
+    if category is None:
+        return jsonify({"error": "Category not found"}), 404
+
+    data = get_json_object()
+    if data is None:
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+
+    if "name" not in data and "description" not in data:
+        return jsonify({"error": "Provide at least one of: name, description"}), 400
+
+    error, code = validate_category_data(data, require_all=False)
+    if error:
+        return jsonify({"error": error}), code
+
+    if "name" in data:
+        category.name = data["name"].strip()
+    if "description" in data:
+        category.description = data["description"]
+
+    error_response = commit_or_error("Category name already exists")
+    if error_response:
+        return error_response
+    return jsonify(category.to_dict()), 200
+
+
+@categories_bp.route("/categories/<uuid:category_id>", methods=["DELETE"])
+def delete_category(category_id):
+    category = db.session.get(Category, category_id)
+    if category is None:
+        return jsonify({"error": "Category not found"}), 404
+
+    product_count = db.session.scalar(
+        db.select(db.func.count())
+        .select_from(Product)
+        .where(Product.category_id == category_id)
+    )
+    if product_count:
+        return (
+            jsonify(
+                {"error": f"Cannot delete: {product_count} product(s) still belong to this category"}
+            ),
+            409,
+        )
+
+    db.session.delete(category)
+    error_response = commit_or_error("Cannot delete: category is still referenced")
+    if error_response:
+        return error_response
+    return jsonify({"message": f"Category {category_id} deleted successfully"}), 200
 
 
 #---Users---
